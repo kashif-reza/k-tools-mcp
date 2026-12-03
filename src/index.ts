@@ -27,12 +27,15 @@ function readBody(req: import("node:http").IncomingMessage): Promise<unknown> {
 
 const http = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
-  if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/mcp")) {
+  // Vercel runs this as a Node server (not api/ functions), and vercel.json
+  // rewrites /mcp -> /api/mcp, so accept both paths for GET and POST.
+  const isMcpPath = url.pathname === "/mcp" || url.pathname === "/api/mcp";
+  if (req.method === "GET" && (url.pathname === "/health" || isMcpPath)) {
     res.writeHead(200, { "content-type": "application/json" });
     res.end(JSON.stringify({ ok: true, name: "k-tools", version: "1.0.0", tools: TOOLS.length, mcp_tools: 4 }));
     return;
   }
-  if (req.method === "POST" && url.pathname === "/mcp") {
+  if (req.method === "POST" && isMcpPath) {
     try {
       const body = await readBody(req);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
